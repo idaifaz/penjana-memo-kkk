@@ -84,6 +84,9 @@ button.danger:hover{border-color:var(--err);color:var(--err)}
 .staff li label:hover{background:var(--accent-soft)}
 .staff input{accent-color:var(--accent);width:16px;height:16px;flex:none}
 .staff .empty{padding:10px;color:var(--muted)}
+.staff li.wj{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:center}
+.staff li.wj input.mj{padding:5px 8px;font-size:13px}
+@media (max-width:560px){.staff li.wj{grid-template-columns:1fr}.staff li.wj input.mj{margin:0 0 6px 34px;width:calc(100% - 34px)}}
 details.set summary{cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 details.set[open] summary{margin-bottom:14px}
 details.set .inner{display:flex;flex-direction:column;gap:12px}
@@ -144,6 +147,7 @@ table.p-tbl td.body{padding:12px 12px 10px;vertical-align:top}
 .p-lamp{text-align:right;margin-bottom:16px}
 .p-ed{list-style:none;margin:0 0 0 30px;padding:0;display:flex;flex-direction:column;gap:10px}
 .p-ed li{display:grid;grid-template-columns:24px minmax(0,1.15fr) minmax(0,1fr);gap:4px 12px}
+.p-ed.nj li{grid-template-columns:24px minmax(0,1fr)}
 /* minit */
 .m-title{text-align:center;font-weight:700;margin-bottom:20px}
 .m-det{display:grid;grid-template-columns:110px 20px 1fr;margin-bottom:18px}
@@ -276,6 +280,7 @@ Hal-hal lain</textarea></label>
         <label class="f">Susunan
           <select id="susun"><option value="abjad">Ikut abjad nama</option><option value="manual">Ikut susunan senarai (jawatan)</option></select>
         </label>
+        <label class="chk"><input type="checkbox" id="papJaw"> Papar lajur jawatan dalam lampiran <small class="hint">&nbsp;(isi jawatan di sebelah nama yang ditanda)</small></label>
         <ul class="staff" id="staff"></ul>
         <div class="tools"><button type="button" id="urusBtn">Urus senarai staf</button></div>
         <div class="manage" id="urus" hidden>
@@ -512,6 +517,8 @@ const ordered = () => $("susun").value==="abjad" ? byAbjad(staff) : staff.slice(
 
 const SETTINGS = ["daripada","kepada","kepala","ttnama","ttjaw","ttbawah","slogan","nota","hoff","susun"];
 SETTINGS.forEach(id=>{const v=store.get("f:"+id,null); if(v!=null) $(id).value=v;});
+$("papJaw").checked=store.get("f:papJaw",true);
+$("papJaw").addEventListener("change",()=>{ store.set("f:papJaw",$("papJaw").checked); renderStaff(); update(); });
 const ph=store.get("f:pakaiHijri",false); $("pakaiHijri").checked=ph; $("hijriBox").hidden=!ph;
 
 $("tmemo").value = todayISO();
@@ -560,9 +567,17 @@ function renderStaff(){
   list.forEach(s=>{
     const li=document.createElement("li"); const lb=document.createElement("label");
     const cb=document.createElement("input"); cb.type="checkbox"; cb.id="st"+staff.indexOf(s); cb.checked=picked.has(s);
-    cb.addEventListener("change",()=>{cb.checked?picked.add(s):picked.delete(s);savePicked();update();});
-    const sp=document.createElement("span"); sp.textContent=s;
-    lb.append(cb,sp); li.appendChild(lb); ul.appendChild(li);
+    cb.addEventListener("change",()=>{cb.checked?picked.add(s):picked.delete(s);savePicked();renderStaff();update();});
+    const sp=document.createElement("span"); sp.textContent=splitJaw(s).n;
+    lb.append(cb,sp); li.appendChild(lb);
+    if($("papJaw").checked && picked.has(s)){
+      li.className="wj";
+      const jw=document.createElement("input"); jw.type="text"; jw.className="mj"; jw.placeholder="Jawatan (pilihan)";
+      jw.value=splitJaw(s).j; jw.setAttribute("aria-label","Jawatan "+splitJaw(s).n);
+      jw.addEventListener("input",()=>{ MJAW[s]=jw.value; store.set("mjaw",MJAW); update(); });
+      li.appendChild(jw);
+    }
+    ul.appendChild(li);
   });
   $("kira").textContent=staff.filter(s=>picked.has(s)).length+" dipilih";
   $("staffList").innerHTML=byAbjad(staff).map(s=>`<option value="${esc(s)}"></option>`).join("");
@@ -585,13 +600,13 @@ $("simpanStaf").addEventListener("click",()=>{
 // ---------- jawatan untuk lampiran ----------
 // Sumber: "Nama (Jawatan)" dalam senarai staf, atau jawatan yang pernah ditaip dalam minit
 const normName = s => sortKey((s||"").replace(/,\s*[A-Z.]{2,}\s*$/,"")).replace(/^(hjh?|hajah|haji)\.?\s+/i,"").toLowerCase().replace(/\bbt\b/g,"binti").replace(/[^a-z0-9@ ]/g,"").replace(/\s+/g," ").trim();
+// Jawatan lampiran memo: kotak jawatan dalam Senarai edaran (MJAW), atau kurungan dalam
+// Urus senarai staf sebagai nilai awal. Tidak lagi diambil dari tab Minit.
+let MJAW = store.get("mjaw", {});
 function splitJaw(s){
   const m=s.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
-  if(m) return {n:m[1],j:m[2]};
-  let j="";
-  let mem={}; try{ mem=JAW; }catch(e){}
-  try{ const map=Object.assign({},store.get("jaw",{}),mem), key=normName(s); for(const k in map){ if(normName(k)===key){ j=String(map[k]).replace(/\s*\([^)]*\)\s*$/,""); break; } } }catch(e){}
-  return {n:s,j};
+  const n=m?m[1]:s, j0=m?m[2]:"";
+  return {n, j: Object.prototype.hasOwnProperty.call(MJAW,s) ? MJAW[s] : j0};
 }
 function update(){
   const d=data();
@@ -623,7 +638,7 @@ function update(){
     ${d.nota?`<div class="p-foot">${esc(d.nota)}</div>`:""}
   </div>`;
   const p2 = `<div class="paper"><div class="p-lamp">${d.lampHead}</div>
-    <ol class="p-ed">${d.edaran.length?d.edaran.map((n,i)=>{const x=splitJaw(n);return `<li><span>${i+1}.</span><span>${esc(x.n)}</span><span>${esc(x.j)}</span></li>`;}).join(""):'<li><span></span><em style="color:var(--paper-mute)">Belum pilih staf</em></li>'}</ol></div>`;
+    <ol class="p-ed${$("papJaw").checked?"":" nj"}">${d.edaran.length?d.edaran.map((n,i)=>{const x=splitJaw(n);return `<li><span>${i+1}.</span><span>${esc(x.n)}</span>${$("papJaw").checked?`<span>${esc(x.j)}</span>`:""}</li>`;}).join(""):'<li><span></span><em style="color:var(--paper-mute)">Belum pilih staf</em></li>'}</ol></div>`;
   $("preview").innerHTML=p1+p2;
 }
 
@@ -718,11 +733,11 @@ function buildDocXML(d){
   if(d.nota) b+=P(R(d.nota,{b:true,color:"0A9A45",sz:18}),{before:160,after:0,align:"center"});
   b+=P(R(d.lampHead),{pageBreak:1,after:360,align:"right"});
   if(d.edaran.length){
-    const ew=[700,4500,4160];
-    b+=table(ew,d.edaran.map((n,i)=>{ const x=splitJaw(n); return [
+    const pj=$("papJaw").checked, ew=pj?[700,4500,4160]:[700,8660];
+    b+=table(ew,d.edaran.map((n,i)=>{ const x=splitJaw(n); const r=[
       cell(ew[0],P(R((i+1)+"."),{after:120,align:"right"}),{nob:1}),
-      cell(ew[1],P(R(x.n),{after:120}),{nob:1}),
-      cell(ew[2],P(R(x.j),{after:120}),{nob:1})]; }),{nob:1});
+      cell(ew[1],P(R(x.n),{after:120}),{nob:1})];
+      if(pj) r.push(cell(ew[2],P(R(x.j),{after:120}),{nob:1})); return r; }),{nob:1});
   }
   return docWrap(b,[851,1273]);
 }

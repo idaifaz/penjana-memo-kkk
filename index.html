@@ -846,21 +846,21 @@ function renderMinitForm(){
   $("hadirList").innerHTML=ppl("hadir"); $("absenList").innerHTML=ppl("absen");
   const hadirOpts = M.hadir.map(p=>`<option value="${esc(p.n)}"></option>`).join("");
   let h=`<datalist id="hadirNames">${hadirOpts}</datalist>`;
-  h+=`<div class="sec"><div class="sec-head"><span class="rn">I.</span><h3>Perutusan Pengerusi</h3></div>
+  h+=`<div class="sec"><div class="sec-head"><span class="rn">1.</span><h3>Perutusan Pengerusi</h3></div>
       <textarea rows="3" data-path="perutusan.text">${esc(M.perutusan.text)}</textarea>${tindHTML("perutusan.tind",M.perutusan.tind)}</div>`;
-  h+=`<div class="sec"><div class="sec-head"><span class="rn">II.</span><h3>Pengesahan Minit</h3></div>
+  h+=`<div class="sec"><div class="sec-head"><span class="rn">2.</span><h3>Pengesahan Minit</h3></div>
       <div class="row"><label class="f">Bil minit lepas<input type="text" data-path="sah.bil" value="${esc(M.sah.bil)}" placeholder="04/2026"></label>
       <label class="f">Dicadangkan oleh<input type="text" list="hadirNames" data-path="sah.cadang" value="${esc(M.sah.cadang)}"></label>
       <label class="f">Disokong oleh<input type="text" list="hadirNames" data-path="sah.sokong" value="${esc(M.sah.sokong)}"></label></div>
       <p class="autotext" id="sahPrev">${esc(sahText())}</p>${tindHTML("sah.tind",M.sah.tind)}</div>`;
-  h+=`<div class="sec"><div class="sec-head"><span class="rn">III.</span><h3>Perkara Berbangkit</h3></div>${pointsHTML("berbangkit.points",M.berbangkit.points)}</div>`;
+  h+=`<div class="sec"><div class="sec-head"><span class="rn">3.</span><h3>Perkara Berbangkit</h3></div>${pointsHTML("berbangkit.points",M.berbangkit.points)}</div>`;
   M.extra.forEach((s,k)=>{
-    h+=`<div class="sec"><div class="sec-head"><span class="rn">${roman(4+k).toUpperCase()}.</span><input type="text" data-path="extra.${k}.title" value="${esc(s.title)}" placeholder="Tajuk agenda" style="flex:1;min-width:0">${mvBtns("extra",k,M.extra.length)}</div>
+    h+=`<div class="sec"><div class="sec-head"><span class="rn">${4+k}.</span><input type="text" data-path="extra.${k}.title" value="${esc(s.title)}" placeholder="Tajuk agenda" style="flex:1;min-width:0">${mvBtns("extra",k,M.extra.length)}</div>
       <textarea rows="2" data-path="extra.${k}.text" placeholder="Catatan pembuka (pilihan), contoh: Mesyuarat:-">${esc(s.text)}</textarea>
       ${tindHTML("extra."+k+".tind",s.tind)}
       ${pointsHTML("extra."+k+".points",s.points)}</div>`;
   });
-  const hr=roman(4+M.extra.length).toUpperCase();
+  const hr=4+M.extra.length;
   h+=`<button type="button" class="ghost addsec" data-act="addsec">+ Tambah agenda baharu</button>`;
   h+=`<div class="sec"><div class="sec-head"><span class="rn">${hr}.</span><h3>Hal-hal Lain</h3></div><p class="hint">Kosongkan untuk tulis "Tiada".</p>${pointsHTML("hal.points",M.hal.points)}</div>`;
   $("secs").innerHTML=h;
@@ -936,7 +936,7 @@ function updateMinit(){
     ${M.absen.length?`<div class="m-h">TIDAK HADIR BERSEBAB</div>${ppl(M.absen,M.hadir.length)}`:""}`;
   secs.forEach((s,k)=>{
     const empty=!lines(s.text).length && !s.points.length;
-    h+=`<div class="m-sec"><h4><span>${roman(k+1).toUpperCase()}.</span><u>${esc(s.title.toUpperCase())}</u></h4>
+    h+=`<div class="m-sec"><h4><span>${k+1}.</span><u>${esc(s.title.toUpperCase())}</u></h4>
       <div class="m-body">${lines(s.text).map(l=>`<p>${richHTML(l)}</p>`).join("")}${empty&&s.emptyTiada?"<p>Tiada</p>":""}</div>
       ${tindLabel(s.tind)?`<div class="m-tind">${esc(tindLabel(s.tind))}</div>`:""}
       ${s.points.length?`<div class="m-pts">${s.points.map((p,i)=>`<div class="m-pt"><span>${letter(i)}</span><div><p>${richHTML(p.p)}</p>${lines(p.d).map(l=>`<p>${richHTML(l)}</p>`).join("")}</div></div>${tindLabel(p.tind)?`<div class="m-tind">${esc(tindLabel(p.tind))}</div>`:""}`).join("")}</div>`:""}
@@ -963,7 +963,7 @@ function buildMinitXML(){
   }
   const tindP = t => P(R(tindLabel(t),{b:true}),{align:"right",after:200});
   secs.forEach((s,k)=>{
-    b+=P(R(roman(k+1).toUpperCase()+".",{b:true})+TAB+R(s.title.toUpperCase(),{b:true,u:true}),{before:360,after:200,keep:1,tabs:[["left",720]],ind:[720,720]});
+    b+=P(R((k+1)+".",{b:true})+TAB+R(s.title.toUpperCase(),{b:true,u:true}),{before:360,after:200,keep:1,tabs:[["left",720]],ind:[720,720]});
     const tl=lines(s.text), empty=!tl.length&&!s.points.length;
     tl.forEach((l,i)=>{ b+=P(richRuns(l),{ind:[720,0],align:"both",after:i===tl.length-1&&!tindLabel(s.tind)?160:60,keep:s.points.length?1:0}); });
     if(empty&&s.emptyTiada) b+=P(R("Tiada"),{ind:[720,0],after:160});

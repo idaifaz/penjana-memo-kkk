@@ -994,7 +994,7 @@ function updateMinit(){
     </div>`;
   });
   const lbl=["Disediakan oleh:","Disemak oleh:","Disahkan oleh:"], jk=jkName();
-  h+=`<div class="m-sign">${M.sign.map((s,i)=>`<div>${lbl[i]}<div class="gap"></div><strong>(${esc(signName(s.n))})</strong><br>${esc(s.j)}${s.p?"<br>"+esc(s.p):""}<br>${esc(K)}<br>Tarikh:</div>`).join("")}</div></div>`;
+  h+=`<div class="m-sign">${M.sign.map((s,i)=>(i===1&&!(s.n||"").trim())?"":`<div>${lbl[i]}<div class="gap"></div><strong>(${esc(signName(s.n))})</strong><br>${esc(s.j)}${s.p?"<br>"+esc(s.p):""}<br>${esc(K)}<br>Tarikh:</div>`).join("")}</div></div>`;
   $("previewMinit").innerHTML=h;
 }
 
@@ -1039,9 +1039,13 @@ function buildMinitXML(){
     c+=P(R(K),{after:0})+P(R("Tarikh:"),{after:0}); return c; };
   const w=[4150,4150];
   b+=P("",{after:480});
-  b+=table(w,[[cell(w[0],signCell(0),{nob:1}),cell(w[1],signCell(1),{nob:1})],
-              [cell(w[0],P("",{after:600}),{nob:1}),cell(w[1],"",{nob:1})],
-              [cell(w[0],signCell(2),{nob:1}),cell(w[1],"",{nob:1})]],{nob:1,ind:620});
+  // Disemak oleh dibuang terus jika nama kosong; selebihnya disusun dua sebaris
+  const idx=[0,1,2].filter(i=>i!==1||(M.sign[1].n||"").trim()), rowsS=[];
+  for(let k=0;k<idx.length;k+=2){
+    if(k) rowsS.push([cell(w[0],P("",{after:600}),{nob:1}),cell(w[1],"",{nob:1})]);
+    rowsS.push([cell(w[0],signCell(idx[k]),{nob:1}),cell(w[1],idx[k+1]!=null?signCell(idx[k+1]):"",{nob:1})]);
+  }
+  b+=table(w,rowsS,{nob:1,ind:620});
   return docWrap(b,[1440,1440]);
 }
 $("frmMinit").addEventListener("submit",async e=>{

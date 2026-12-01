@@ -266,6 +266,8 @@ table.p-tbl td.body{padding:12px 12px 10px;vertical-align:top}
 Pengesahan Minit Mesyuarat Jawatankuasa Peperiksaan Bil. 04/2026
 Pembentangan Lembaran Markah bagi program STE (kelas STE4A)
 Hal-hal lain</textarea></label>
+        <label class="f">Maklumat tambahan <small>Pilihan. Satu baris satu maklumat dengan format Label : Nilai. Dipapar di bawah Agenda.</small><textarea id="info" rows="2" placeholder="Platform : Google Meet&#10;Pautan : https://meet.google.com/..."></textarea></label>
+        <label class="f">Perenggan tambahan <small>Pilihan. Satu baris satu perenggan. Dimasukkan sebelum perenggan kehadiran dan dinomborkan secara automatik.</small><textarea id="perenggan" rows="3" placeholder="Contoh: Taklimat ini bertujuan memberikan penerangan dan panduan berkaitan ..."></textarea></label>
         <label class="f">Kehadiran
           <select id="hadir"><option value="wajib">Diwajibkan</option><option value="jemput">Dijemput hadir</option></select>
         </label>
@@ -556,6 +558,8 @@ function data(){
       : "Sukacita dimaklumkan bahawa tuan/puan dikehendaki hadir ke "+jenis+" mengikut ketetapan berikut :",
     det:[["Tarikh", tarikhHari(dp)],["Masa", tamat ? mula+" – "+tamat : mula],["Tempat",$("tempat").value.trim()]],
     agenda: lines($("agenda").value),
+    info: lines($("info").value).map(l=>{ const i=l.indexOf(":"); return (i>0 && i<40 && l[i+1]!=="/") ? [l.slice(0,i).trim(), l.slice(i+1).trim()] : ["", l]; }),
+    extraPara: lines($("perenggan").value),
     para3: $("hadir").value==="wajib"
       ? "Kehadiran adalah **DIWAJIBKAN**. Kerjasama dari pihak tuan/puan amat dihargai."
       : "Kehadiran tuan/puan amat dialu-alukan. Kerjasama dari pihak tuan/puan amat dihargai.",
@@ -632,7 +636,9 @@ function update(){
     ? `<div class="d"><span>Tarikh:</span><span>${esc(d.hijri)}</span><span></span><span>${esc(d.masihi)}</span></div>`
     : `<div>Tarikh: ${esc(d.masihi)}</div>`;
   const det = d.det.map(([k,v])=>`<span class="k">${k}</span><span class="v">: <b>${esc(v)}</b></span>`).join("")
-    + (d.agenda.length ? `<span class="k">Agenda</span><span class="v">:</span><ol class="p-ag">${d.agenda.map((a,i)=>`<li><span>${roman(i+1)}.</span>${esc(a)}</li>`).join("")}</ol>` : "");
+    + (d.agenda.length ? `<span class="k">Agenda</span><span class="v">:</span><ol class="p-ag">${d.agenda.map((a,i)=>`<li><span>${roman(i+1)}.</span>${esc(a)}</li>`).join("")}</ol>` : "")
+    + d.info.map(([k,v])=>`<span class="k">${esc(k)}</span><span class="v">${k?": ":""}<b>${esc(v)}</b></span>`).join("");
+  let pn=3; const extraP = d.extraPara.map(t=>`<p>${pn++}.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${richHTML(t)}</p>`).join("");
   const p1 = `<div class="paper">
     <div class="p-head"><img src="${logo.data}" alt="">${d.kepala.map(esc).join("<br>")}</div>
     <div class="p-memo">MEMO</div>
@@ -645,7 +651,7 @@ function update(){
         <p>Dengan hormatnya saya merujuk kepada perkara di atas.</p>
         <p>2.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${richHTML(d.para2)}</p>
         <div class="p-det">${det}</div>
-        <p>3.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${richHTML(d.para3)}</p>
+        ${extraP}<p>${pn}.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${richHTML(d.para3)}</p>
         <p>Sekian, terima kasih.</p>
         <p style="margin-top:16px"><strong>${d.slogan.map(esc).join("<br>")}</strong></p>
         <p style="margin:16px 0 0">Saya yang menjalankan amanah,</p>
@@ -726,12 +732,16 @@ function buildDocXML(d){
   body+=P(R("Dengan hormatnya saya merujuk kepada perkara di atas."),{after:200,align:"both"});
   body+=P(R("2.")+TAB+richRuns(d.para2),{after:200,align:"both",tabs:[["left",720]]});
   const ag=d.agenda;
-  d.det.forEach(([k,v],i)=>{ const last=i===d.det.length-1&&!ag.length; body+=P(R(k)+TAB+R(": ")+R(v,{b:true}),{after:last?200:0,tabs:[["left",2650]],ind:[2830,1300]}); });
+  const inf=d.info;
+  d.det.forEach(([k,v],i)=>{ const last=i===d.det.length-1&&!ag.length&&!inf.length; body+=P(R(k)+TAB+R(": ")+R(v,{b:true}),{after:last?200:0,tabs:[["left",2650]],ind:[2830,1300]}); });
   if(ag.length){
     body+=P(R("Agenda")+TAB+R(":"),{after:0,tabs:[["left",2650]],ind:[2830,1300]});
-    ag.forEach((a,i)=>{ body+=P(TAB+R(roman(i+1)+".")+TAB+R(a),{after:i===ag.length-1?200:0,tabs:[["right",3550],["left",3830]],ind:[3830,3830]}); });
+    ag.forEach((a,i)=>{ body+=P(TAB+R(roman(i+1)+".")+TAB+R(a),{after:(i===ag.length-1&&!inf.length)?200:0,tabs:[["right",3550],["left",3830]],ind:[3830,3830]}); });
   }
-  body+=P(R("3.")+TAB+richRuns(d.para3),{after:200,align:"both",tabs:[["left",720]]});
+  inf.forEach(([k,v],i)=>{ body+=P(R(k)+TAB+R(k?": ":"")+R(v,{b:true}),{after:i===inf.length-1?200:0,tabs:[["left",2650]],ind:[2830,1300]}); });
+  let pn=3;
+  d.extraPara.forEach(t=>{ body+=P(R((pn++)+".")+TAB+richRuns(t),{after:200,align:"both",tabs:[["left",720]]}); });
+  body+=P(R(pn+".")+TAB+richRuns(d.para3),{after:200,align:"both",tabs:[["left",720]]});
   body+=P(R("Sekian, terima kasih."),{after:360});
   d.slogan.forEach((s,i)=>{ body+=P(R(s,{b:true}),{after:i===d.slogan.length-1?240:0}); });
   body+=P(R("Saya yang menjalankan amanah,"),{after:0,keep:1});
@@ -958,7 +968,7 @@ $("resetMemo").addEventListener("click",()=>{
   if(!resetMemoArmed){ resetMemoArmed=true; btn.textContent="Ya, kosongkan memo"; hint.textContent="Butiran program, agenda dan pilihan staf akan dipadam.";
     setTimeout(()=>{ if(resetMemoArmed){ resetMemoArmed=false; btn.textContent="Mula memo baharu"; hint.textContent=base; } },5000); return; }
   resetMemoArmed=false; btn.textContent="Mula memo baharu";
-  ["nama","tujuan","mula","tamat","tempat","agenda"].forEach(id=>{ $(id).value=""; });
+  ["nama","tujuan","mula","tamat","tempat","agenda","info","perenggan"].forEach(id=>{ $(id).value=""; });
   $("tprog").value=todayISO(); $("tmemo").value=todayISO(); $("addkolej").checked=false; $("hadir").value="wajib";
   hijriTouched=false; autoHijri();
   picked.clear(); savePicked(); renderStaff(); update();

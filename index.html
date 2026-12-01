@@ -99,9 +99,11 @@ details.set .inner{display:flex;flex-direction:column;gap:12px}
 .mv{display:flex;gap:3px}
 @media (max-width:560px){.person{grid-template-columns:20px minmax(0,1fr) auto}.person input.jw{grid-column:2 / 3}.person .mv{grid-row:1 / 3;grid-column:3}}
 .pt{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
-.pt-head{display:flex;gap:8px;align-items:center}
-.pt-head .lt{font-weight:700;color:var(--accent);width:22px;flex:none}
-.pt-head input{flex:1;min-width:0}
+.pt-head{display:flex;gap:8px;align-items:flex-start}
+.pt-head .lt{font-weight:700;color:var(--accent);width:22px;flex:none;padding-top:9px}
+.pt-head .mv{padding-top:4px}
+textarea.pt-p{flex:1;min-width:0;min-height:64px;resize:vertical;line-height:1.45;overflow:hidden}
+textarea.pt-d{min-height:38px;resize:vertical;line-height:1.45;overflow:hidden;font-size:13px}
 .tind{display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:8px}
 .sec{border-left:3px solid var(--accent-soft);padding-left:12px;display:flex;flex-direction:column;gap:10px}
 .sec-head{display:flex;gap:8px;align-items:center}
@@ -490,6 +492,7 @@ function setTab(t){
   $("welcome").hidden=true; $("mainGrid").hidden=false; $("tabsBar").hidden=false;
   $("frm").hidden=minit; $("frmMinit").hidden=!minit; $("preview").hidden=minit; $("previewMinit").hidden=!minit; $("setPanel").hidden=minit;
   document.body.dataset.sys = minit ? "minit" : "memo"; window.scrollTo(0,0);
+  if(minit) document.querySelectorAll("#secs textarea.pt-p, #secs textarea.pt-d").forEach(autoGrow);
   store.set("tab",t);
 }
 $("tabMemo").addEventListener("click",()=>setTab("memo"));
@@ -829,8 +832,8 @@ function tindHTML(path,t){
 const mvBtns = (list,i,n) => `<div class="mv"><button type="button" class="sm" data-act="up" data-list="${list}" data-i="${i}" ${i===0?"disabled":""} aria-label="Naik">↑</button><button type="button" class="sm" data-act="down" data-list="${list}" data-i="${i}" ${i===n-1?"disabled":""} aria-label="Turun">↓</button><button type="button" class="sm danger" data-act="del" data-list="${list}" data-i="${i}" aria-label="Buang">✕</button></div>`;
 function pointsHTML(base,pts){
   return pts.map((p,i)=>`<div class="pt">
-    <div class="pt-head"><span class="lt">${letter(i)}</span><input type="text" data-path="${base}.${i}.p" value="${esc(p.p)}" placeholder="Perkara">${mvBtns(base,i,pts.length)}</div>
-    <textarea rows="2" data-path="${base}.${i}.d" placeholder="Butiran (pilihan)">${esc(p.d)}</textarea>
+    <div class="pt-head"><span class="lt">${letter(i)}</span><textarea class="pt-p" rows="2" data-path="${base}.${i}.p" placeholder="Perkara">${esc(p.p)}</textarea>${mvBtns(base,i,pts.length)}</div>
+    <textarea class="pt-d" rows="1" data-path="${base}.${i}.d" placeholder="Butiran (pilihan)">${esc(p.d)}</textarea>
     ${tindHTML(base+"."+i+".tind",p.tind)}
   </div>`).join("") + `<button type="button" class="sm ghost" data-act="addpt" data-list="${base}">+ Tambah perkara</button>`;
 }
@@ -860,9 +863,14 @@ function renderMinitForm(){
   $("secs").innerHTML=h;
   const lbl=["Disediakan oleh","Disemak oleh","Disahkan oleh"];
   $("signs").innerHTML=M.sign.map((s,i)=>`<div class="row"><label class="f">${lbl[i]}<input type="text" list="staffList" data-path="sign.${i}.n" value="${esc(s.n)}"></label><label class="f">Jawatan<input type="text" data-path="sign.${i}.j" value="${esc(s.j)}"></label></div>`).join("");
+  document.querySelectorAll("#secs textarea.pt-p, #secs textarea.pt-d").forEach(autoGrow);
 }
+// Kotak perkara & butiran membesar ikut isi
+function autoGrow(el){ if(!el.offsetParent) return; el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"; }
+$("frmMinit").addEventListener("keydown",e=>{ if(e.key==="Enter" && e.target.classList && e.target.classList.contains("pt-p")) e.preventDefault(); });
 $("frmMinit").addEventListener("input",e=>{
   const el=e.target; const p=el.dataset.path; if(!p) return;
+  if(el.classList.contains("pt-p")||el.classList.contains("pt-d")) autoGrow(el);
   setPath(M,p,el.value);
   const m=p.match(/^(hadir|absen)\.(\d+)\.(n|j)$/);
   if(m){ const row=M[m[1]][+m[2]];

@@ -149,7 +149,8 @@ table.p-tbl td.body{padding:12px 12px 10px;vertical-align:top}
 .m-det{display:grid;grid-template-columns:110px 20px 1fr;margin-bottom:18px}
 .m-det b{font-weight:700}
 .m-h{font-weight:700;margin:14px 0 8px}
-.m-ppl{list-style:none;margin:0 0 0 22px;padding:0;display:flex;flex-direction:column;gap:9px}
+.m-ppl{list-style:none;margin:0 0 0 22px;padding:0;display:flex;flex-direction:column;gap:4px}
+.m-ppl li:has(em){margin-bottom:5px}
 .m-ppl li{display:grid;grid-template-columns:22px 1fr;gap:6px}
 .m-ppl li span{text-align:right}
 .m-ppl em{display:block}
@@ -932,7 +933,7 @@ $("resetMinit").addEventListener("click",()=>{
 // ----- pratonton minit -----
 function updateMinit(){
   const K=kolejTitle(), secs=sections();
-  const ppl=(arr,off)=>`<ol class="m-ppl">${arr.map((p,i)=>`<li><span>${off+i+1}.</span><div>${esc(p.n)}<em>${esc(p.j)}</em></div></li>`).join("")}</ol>`;
+  const ppl=(arr,off)=>`<ol class="m-ppl">${arr.map((p,i)=>`<li><span>${off+i+1}.</span><div>${esc(p.n)}${p.j?`<em>${esc(p.j)}</em>`:""}</div></li>`).join("")}</ol>`;
   let h=`<div class="paper">
     <div class="m-title">${esc(("Minit "+M.nama).toUpperCase())}<br>${esc(K.toUpperCase())}<br>BIL ${esc(M.bil)}</div>
     <div class="m-det"><span>TARIKH</span><span>:</span><b>${esc(tarikhHari(parseISO(M.tarikh)))}</b><span>TEMPAT</span><span>:</span><b>${esc(M.tempat)}</b><span>MASA</span><span>:</span><b>${esc(masaPenuh(M.masa))}</b></div>
@@ -958,7 +959,12 @@ function buildMinitXML(){
   [["TARIKH",tarikhHari(parseISO(M.tarikh))],["TEMPAT",M.tempat],["MASA",masaPenuh(M.masa)]].forEach(([k,v],i)=>{
     b+=P(R(k)+TAB+R(":")+TAB+R(v,{b:true}),{after:i===2?360:0,tabs:[["left",2400],["left",3200]],ind:[3200,3200]});
   });
-  const person=(p,num,last)=>P(R(num+".")+TAB+R(p.n),{after:0,keep:1,tabs:[["left",1080]],ind:[1080,360]})+P(R(p.j,{i:true}),{after:last?240:200,ind:[1080,0]});
+  // Tanpa jawatan: satu baris sahaja, jarak rapat. Dengan jawatan: nama + jawatan (italik).
+  const person=(p,num,last)=>{
+    const j=(p.j||"").trim(), gap=last?240:(j?140:60);
+    const nm=P(R(num+".")+TAB+R(p.n),{after:j?0:gap,keep:j?1:0,tabs:[["left",1080]],ind:[1080,360]});
+    return j ? nm+P(R(j,{i:true}),{after:gap,ind:[1080,0]}) : nm;
+  };
   b+=P(R("HADIR",{b:true}),{after:200,keep:1});
   M.hadir.forEach((p,i)=>{ b+=person(p,i+1,i===M.hadir.length-1); });
   if(M.absen.length){

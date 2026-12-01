@@ -84,9 +84,13 @@ button.danger:hover{border-color:var(--err);color:var(--err)}
 .staff li label:hover{background:var(--accent-soft)}
 .staff input{accent-color:var(--accent);width:16px;height:16px;flex:none}
 .staff .empty{padding:10px;color:var(--muted)}
-.staff li.wj{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:center}
-.staff li.wj input.mj{padding:5px 8px;font-size:13px}
-@media (max-width:560px){.staff li.wj{grid-template-columns:1fr}.staff li.wj input.mj{margin:0 0 6px 34px;width:calc(100% - 34px)}}
+.jawbox{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.jawbox h3{margin:0;font-size:13px}
+.jrow{display:grid;grid-template-columns:24px minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center}
+.jrow .n{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.jrow span.nm{font-size:13px}
+.jrow input{padding:6px 8px;font-size:13px}
+@media (max-width:560px){.jrow{grid-template-columns:24px minmax(0,1fr)}.jrow input{grid-column:2}}
 details.set summary{cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 details.set[open] summary{margin-bottom:14px}
 details.set .inner{display:flex;flex-direction:column;gap:12px}
@@ -280,8 +284,13 @@ Hal-hal lain</textarea></label>
         <label class="f">Susunan
           <select id="susun"><option value="abjad">Ikut abjad nama</option><option value="manual">Ikut susunan senarai (jawatan)</option></select>
         </label>
-        <label class="chk"><input type="checkbox" id="papJaw"> Papar lajur jawatan dalam lampiran <small class="hint">&nbsp;(isi jawatan di sebelah nama yang ditanda)</small></label>
+        <label class="chk"><input type="checkbox" id="papJaw"> Papar lajur jawatan dalam lampiran <small class="hint">&nbsp;(jawatan diisi dalam kotak di bawah senarai)</small></label>
         <ul class="staff" id="staff"></ul>
+        <div class="jawbox" id="jawBox" hidden>
+          <h3>Jawatan dalam lampiran</h3>
+          <p class="hint">Nama yang ditanda disenaraikan di sini mengikut susunan lampiran. Taip jawatan di sebelah nama, atau biarkan kosong.</p>
+          <div id="jawList"></div>
+        </div>
         <div class="tools"><button type="button" id="urusBtn">Urus senarai staf</button></div>
         <div class="manage" id="urus" hidden>
           <label class="f">Senarai staf <small>Satu nama satu baris. Boleh letak jawatan dalam kurungan, contoh: Pn. Ida Fadliza Binti Abu Zarin (Setiausaha). Susunan di sini dipakai bila pilih "Ikut susunan senarai".</small>
@@ -518,7 +527,7 @@ const ordered = () => $("susun").value==="abjad" ? byAbjad(staff) : staff.slice(
 const SETTINGS = ["daripada","kepada","kepala","ttnama","ttjaw","ttbawah","slogan","nota","hoff","susun"];
 SETTINGS.forEach(id=>{const v=store.get("f:"+id,null); if(v!=null) $(id).value=v;});
 $("papJaw").checked=store.get("f:papJaw",true);
-$("papJaw").addEventListener("change",()=>{ store.set("f:papJaw",$("papJaw").checked); renderStaff(); update(); });
+$("papJaw").addEventListener("change",()=>{ store.set("f:papJaw",$("papJaw").checked); renderJawList(); update(); });
 const ph=store.get("f:pakaiHijri",false); $("pakaiHijri").checked=ph; $("hijriBox").hidden=!ph;
 
 $("tmemo").value = todayISO();
@@ -567,19 +576,12 @@ function renderStaff(){
   list.forEach(s=>{
     const li=document.createElement("li"); const lb=document.createElement("label");
     const cb=document.createElement("input"); cb.type="checkbox"; cb.id="st"+staff.indexOf(s); cb.checked=picked.has(s);
-    cb.addEventListener("change",()=>{cb.checked?picked.add(s):picked.delete(s);savePicked();renderStaff();update();});
+    cb.addEventListener("change",()=>{cb.checked?picked.add(s):picked.delete(s);savePicked();$("kira").textContent=staff.filter(x=>picked.has(x)).length+" dipilih";renderJawList();update();});
     const sp=document.createElement("span"); sp.textContent=splitJaw(s).n;
-    lb.append(cb,sp); li.appendChild(lb);
-    if($("papJaw").checked && picked.has(s)){
-      li.className="wj";
-      const jw=document.createElement("input"); jw.type="text"; jw.className="mj"; jw.placeholder="Jawatan (pilihan)";
-      jw.value=splitJaw(s).j; jw.setAttribute("aria-label","Jawatan "+splitJaw(s).n);
-      jw.addEventListener("input",()=>{ MJAW[s]=jw.value; store.set("mjaw",MJAW); update(); });
-      li.appendChild(jw);
-    }
-    ul.appendChild(li);
+    lb.append(cb,sp); li.appendChild(lb); ul.appendChild(li);
   });
   $("kira").textContent=staff.filter(s=>picked.has(s)).length+" dipilih";
+  renderJawList();
   $("staffList").innerHTML=byAbjad(staff).map(s=>`<option value="${esc(s)}"></option>`).join("");
 }
 function savePicked(){store.set("picked3",[...picked]);}
@@ -607,6 +609,23 @@ function splitJaw(s){
   const m=s.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
   const n=m?m[1]:s, j0=m?m[2]:"";
   return {n, j: Object.prototype.hasOwnProperty.call(MJAW,s) ? MJAW[s] : j0};
+}
+function renderJawList(){
+  const on=$("papJaw").checked, sel=ordered().filter(x=>picked.has(x));
+  $("jawBox").hidden=!on;
+  if(!on) return;
+  const box=$("jawList");
+  if(!sel.length){ box.innerHTML='<p class="hint">Belum ada nama ditanda.</p>'; return; }
+  box.innerHTML="";
+  sel.forEach((s,i)=>{
+    const row=document.createElement("div"); row.className="jrow";
+    const n=document.createElement("span"); n.className="n"; n.textContent=(i+1)+".";
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=splitJaw(s).n;
+    const jw=document.createElement("input"); jw.type="text"; jw.placeholder="Jawatan (pilihan)"; jw.value=splitJaw(s).j;
+    jw.setAttribute("aria-label","Jawatan "+splitJaw(s).n);
+    jw.addEventListener("input",()=>{ MJAW[s]=jw.value; store.set("mjaw",MJAW); update(); });
+    row.append(n,nm,jw); box.appendChild(row);
+  });
 }
 function update(){
   const d=data();

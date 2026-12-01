@@ -106,6 +106,9 @@ textarea.pt-p{flex:1;min-width:0;min-height:64px;resize:vertical;line-height:1.4
 textarea.pt-d{min-height:38px;resize:vertical;line-height:1.45;overflow:hidden;font-size:13px}
 .tind{display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:8px}
 #secs{display:flex;flex-direction:column;gap:14px}
+.signblk{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.signblk>.row,.signblk>label{width:100%}
+.signblk:last-child{border-bottom:0;padding-bottom:0}
 .sec{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface);box-shadow:0 1px 2px rgba(18,32,74,.04)}
 .sec .pt{background:var(--field)}
 button.addsec{padding:12px;font-size:14px;border-radius:12px;background:var(--accent-soft)}
@@ -865,7 +868,7 @@ function renderMinitForm(){
   h+=`<div class="sec"><div class="sec-head"><span class="rn">${hr}.</span><h3>Hal-hal Lain</h3></div><p class="hint">Kosongkan untuk tulis "Tiada".</p>${pointsHTML("hal.points",M.hal.points)}</div>`;
   $("secs").innerHTML=h;
   const lbl=["Disediakan oleh","Disemak oleh","Disahkan oleh"];
-  $("signs").innerHTML=M.sign.map((s,i)=>`<div class="row"><label class="f">${lbl[i]}<input type="text" list="staffList" data-path="sign.${i}.n" value="${esc(s.n)}"></label><label class="f">Jawatan<input type="text" data-path="sign.${i}.j" value="${esc(s.j)}"></label></div>`).join("");
+  $("signs").innerHTML=M.sign.map((s,i)=>`<div class="signblk"><div class="row"><label class="f">${lbl[i]}<input type="text" list="staffList" data-path="sign.${i}.n" value="${esc(s.n)}"></label><label class="f">Jawatan<input type="text" data-path="sign.${i}.j" value="${esc(s.j)}"></label></div><label class="f">Program / Jawatankuasa <small>Pilihan. Dipapar di bawah jawatan.</small><input type="text" data-path="sign.${i}.p" value="${esc(s.p||"")}" placeholder="Contoh: Jawatankuasa Pendaftaran Pelajar dan Minggu Transformasi Siswa Sesi I 2026/2027"></label>${i===0?`<button type="button" class="sm" data-act="copyprog">Guna program ini untuk semua</button>`:""}</div>`).join("");
   document.querySelectorAll("#secs textarea.pt-p, #secs textarea.pt-d").forEach(autoGrow);
 }
 // Kotak perkara & butiran membesar ikut isi
@@ -888,6 +891,7 @@ $("frmMinit").addEventListener("input",e=>{
 $("frmMinit").addEventListener("change",e=>{ if(e.target.dataset.rerender){ setPath(M,e.target.dataset.path,e.target.value); saveM(); renderMinitForm(); updateMinit(); } });
 $("frmMinit").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]"); if(!b) return;
+  if(b.dataset.act==="copyprog"){ const v=(M.sign[0].p||"").trim(); M.sign.forEach(x=>x.p=v); saveM(); renderMinitForm(); updateMinit(); return; }
   if(b.dataset.act==="addsec"){ M.extra.push({title:"",text:"",tind:T(""),points:[]}); saveM(); renderMinitForm(); updateMinit(); const t=document.querySelector('[data-path="extra.'+(M.extra.length-1)+'.title"]'); if(t) t.focus(); return; }
   const arr=getPath(M,b.dataset.list); const i=+b.dataset.i;
   if(b.dataset.act==="up"&&i>0) [arr[i-1],arr[i]]=[arr[i],arr[i-1]];
@@ -943,7 +947,7 @@ function updateMinit(){
     </div>`;
   });
   const lbl=["Disediakan oleh:","Disemak oleh:","Disahkan oleh:"], jk=jkName();
-  h+=`<div class="m-sign">${M.sign.map((s,i)=>`<div>${lbl[i]}<div class="gap"></div><strong>(${esc(signName(s.n))})</strong><br>${esc(s.j)}<br>${esc(K)}<br>Tarikh:</div>`).join("")}</div></div>`;
+  h+=`<div class="m-sign">${M.sign.map((s,i)=>`<div>${lbl[i]}<div class="gap"></div><strong>(${esc(signName(s.n))})</strong><br>${esc(s.j)}${s.p?"<br>"+esc(s.p):""}<br>${esc(K)}<br>Tarikh:</div>`).join("")}</div></div>`;
   $("previewMinit").innerHTML=h;
 }
 
@@ -978,6 +982,7 @@ function buildMinitXML(){
   const lbl=["Disediakan oleh:","Disemak oleh:","Disahkan oleh:"], jk=jkName();
   const signCell=(i)=>{ const s=M.sign[i]; let c=P(R(lbl[i]),{after:0})+P("",{after:0})+P("",{after:0})+P("",{after:0});
     c+=P(R("("+signName(s.n)+")",{b:true}),{after:0})+P(R(s.j),{after:0});
+    if(s.p) c+=P(R(s.p),{after:0});
     c+=P(R(K),{after:0})+P(R("Tarikh:"),{after:0}); return c; };
   const w=[4150,4150];
   b+=P("",{after:480});

@@ -224,6 +224,7 @@ table.p-tbl td.body{padding:12px 12px 10px;vertical-align:top}
     <form class="form" id="frm" autocomplete="off">
       <section class="panel">
         <h2>Butiran memo</h2>
+        <div class="tools"><button type="button" class="sm danger" id="resetMemo">Mula memo baharu</button><span class="hint" id="resetMemoHint">Kosongkan borang untuk memo seterusnya.</span></div>
         <label class="f">Tarikh memo <small>Ruj. Fail dibiarkan kosong untuk diisi manual</small><input type="date" id="tmemo"></label>
         <label class="chk"><input type="checkbox" id="pakaiHijri"> Tambah tarikh Hijrah</label>
         <div class="row" id="hijriBox" hidden>
@@ -295,6 +296,7 @@ Hal-hal lain</textarea></label>
     <form class="form" id="frmMinit" autocomplete="off" hidden>
       <section class="panel">
         <h2>Maklumat mesyuarat</h2>
+        <div class="tools"><button type="button" class="sm danger" id="resetMinit">Mula minit baharu</button><span class="hint" id="resetHint">Kosongkan borang untuk mesyuarat seterusnya.</span></div>
         <div class="row">
           <label class="f" style="grid-column:span 2">Nama mesyuarat<input type="text" data-path="nama"></label>
           <label class="f">Bil<input type="text" data-path="bil" placeholder="5/2026"></label>
@@ -330,7 +332,6 @@ Hal-hal lain</textarea></label>
 
       <section class="panel">
         <button type="submit" class="btn-main" id="janaMinit">Jana minit (.docx)</button>
-        <div class="tools"><button type="button" class="sm danger" id="resetMinit">Mula minit baharu</button><span class="hint" id="resetHint"></span></div>
         <p class="status" id="statusMinit" role="status"></p>
       </section>
     </form>
@@ -919,10 +920,23 @@ if($("dariMemo")) $("dariMemo").addEventListener("click",()=>{
   store.set("jaw",JAW); saveM(); renderMinitForm(); updateMinit();
   statusFn("statusMinit")(sel.length?"Butiran dan "+sel.length+" nama disalin dari memo.":"Butiran disalin. Tiada staf dipilih dalam memo, jadi senarai hadir dikekalkan.","ok");
 });
+let resetMemoArmed=false;
+$("resetMemo").addEventListener("click",()=>{
+  const btn=$("resetMemo"), hint=$("resetMemoHint"), base="Kosongkan borang untuk memo seterusnya.";
+  if(!resetMemoArmed){ resetMemoArmed=true; btn.textContent="Ya, kosongkan memo"; hint.textContent="Butiran program, agenda dan pilihan staf akan dipadam.";
+    setTimeout(()=>{ if(resetMemoArmed){ resetMemoArmed=false; btn.textContent="Mula memo baharu"; hint.textContent=base; } },5000); return; }
+  resetMemoArmed=false; btn.textContent="Mula memo baharu";
+  ["nama","tujuan","mula","tamat","tempat","agenda"].forEach(id=>{ $(id).value=""; });
+  $("tprog").value=todayISO(); $("tmemo").value=todayISO(); $("addkolej").checked=false; $("hadir").value="wajib";
+  hijriTouched=false; autoHijri();
+  picked.clear(); savePicked(); renderStaff(); update();
+  hint.textContent="Memo dikosongkan. Tetapan, Daripada, Kepada dan Salinan dikekalkan.";
+  window.scrollTo(0,0);
+});
 let resetArmed=false;
 $("resetMinit").addEventListener("click",()=>{
-  if(!resetArmed){ resetArmed=true; $("resetMinit").textContent="Ya, kosongkan minit"; $("resetHint").textContent="Semua kandungan minit akan dipadam."; setTimeout(()=>{resetArmed=false;$("resetMinit").textContent="Mula minit baharu";$("resetHint").textContent="";},5000); return; }
-  resetArmed=false; $("resetMinit").textContent="Mula minit baharu"; $("resetHint").textContent="";
+  if(!resetArmed){ resetArmed=true; $("resetMinit").textContent="Ya, kosongkan minit"; $("resetHint").textContent="Semua kandungan minit akan dipadam."; setTimeout(()=>{resetArmed=false;$("resetMinit").textContent="Mula minit baharu";$("resetHint").textContent="Kosongkan borang untuk mesyuarat seterusnya.";},5000); return; }
+  resetArmed=false; $("resetMinit").textContent="Mula minit baharu"; $("resetHint").textContent="Minit dikosongkan. Nama mesyuarat, tempat dan penandatangan dikekalkan.";
   const keep={sign:M.sign, nama:M.nama, tempat:M.tempat};
   M={nama:keep.nama,bil:"",tarikh:todayISO(),masa:"",tempat:keep.tempat,hadir:[],absen:[],
      perutusan:clone(DEFAULT_MINIT.perutusan),sah:{bil:"",cadang:"",sokong:"",tind:T()},

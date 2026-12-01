@@ -990,7 +990,7 @@ function updateMinit(){
     h+=`<div class="m-sec"><h4><span>${k+1}.</span><u>${esc(s.title.toUpperCase())}</u></h4>
       <div class="m-body">${lines(s.text).map(l=>`<p>${richHTML(l)}</p>`).join("")}${empty&&s.emptyTiada?"<p>Tiada</p>":""}</div>
       ${tindLabel(s.tind)?`<div class="m-tind">${esc(tindLabel(s.tind))}</div>`:""}
-      ${s.points.length?`<div class="m-pts">${s.points.map((p,i)=>`<div class="m-pt"><span>${letter(i)}</span><div><p>${richHTML(p.p)}</p>${lines(p.d).map(l=>`<p>${richHTML(l)}</p>`).join("")}</div></div>${tindLabel(p.tind)?`<div class="m-tind">${esc(tindLabel(p.tind))}</div>`:""}`).join("")}</div>`:""}
+      ${s.points.length?`<div class="m-pts">${s.points.map((p,i)=>`<div class="m-pt"><span>${letter(i)}</span><div><p>${lines(p.d).length?`<strong>${richHTML(p.p)}</strong>`:richHTML(p.p)}</p>${lines(p.d).map(l=>`<p>${richHTML(l)}</p>`).join("")}</div></div>${tindLabel(p.tind)?`<div class="m-tind">${esc(tindLabel(p.tind))}</div>`:""}`).join("")}</div>`:""}
     </div>`;
   });
   const lbl=["Disediakan oleh:","Disemak oleh:","Disahkan oleh:"], jk=jkName();
@@ -1027,7 +1027,7 @@ function buildMinitXML(){
     if(tindLabel(s.tind)) b+=tindP(s.tind);
     s.points.forEach((p,i)=>{
       const dl=lines(p.d), hasT=!!tindLabel(p.tind);
-      b+=P(R(letter(i))+TAB+richRuns(p.p),{tabs:[["left",1440]],ind:[1440,360],align:"both",after:dl.length||hasT?40:160});
+      b+=P(R(letter(i))+TAB+richRuns(p.p,{b:dl.length>0}),{tabs:[["left",1440]],ind:[1440,360],align:"both",after:dl.length||hasT?40:160});
       dl.forEach((l,j)=>{ b+=P(richRuns(l),{ind:[1440,0],align:"both",after:j===dl.length-1&&!hasT?160:40}); });
       if(hasT) b+=tindP(p.tind);
     });

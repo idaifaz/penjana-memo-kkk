@@ -105,7 +105,10 @@ details.set .inner{display:flex;flex-direction:column;gap:12px}
 textarea.pt-p{flex:1;min-width:0;min-height:64px;resize:vertical;line-height:1.45;overflow:hidden}
 textarea.pt-d{min-height:38px;resize:vertical;line-height:1.45;overflow:hidden;font-size:13px}
 .tind{display:grid;grid-template-columns:minmax(120px,160px) minmax(0,1fr);gap:8px}
-.sec{border-left:3px solid var(--accent-soft);padding-left:12px;display:flex;flex-direction:column;gap:10px}
+#secs{display:flex;flex-direction:column;gap:14px}
+.sec{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface);box-shadow:0 1px 2px rgba(18,32,74,.04)}
+.sec .pt{background:var(--field)}
+button.addsec{padding:12px;font-size:14px;border-radius:12px;background:var(--accent-soft)}
 .sec-head{display:flex;gap:8px;align-items:center}
 .sec-head .rn{font-weight:700;min-width:34px;height:26px;display:inline-grid;place-items:center;border-radius:7px;background:var(--accent-soft);color:var(--accent);font-size:12px}
 .autotext{font-size:12.5px;color:var(--muted);background:var(--field);border:1px dashed var(--line);border-radius:7px;padding:8px 10px;margin:0}
@@ -313,7 +316,6 @@ Hal-hal lain</textarea></label>
       <section class="panel">
         <h2>Kandungan minit</h2>
         <div id="secs"></div>
-        <button type="button" class="ghost" id="addSec">+ Tambah agenda (selepas Perkara Berbangkit)</button>
       </section>
 
       <section class="panel">
@@ -859,6 +861,7 @@ function renderMinitForm(){
       ${pointsHTML("extra."+k+".points",s.points)}</div>`;
   });
   const hr=roman(4+M.extra.length).toUpperCase();
+  h+=`<button type="button" class="ghost addsec" data-act="addsec">+ Tambah agenda baharu</button>`;
   h+=`<div class="sec"><div class="sec-head"><span class="rn">${hr}.</span><h3>Hal-hal Lain</h3></div><p class="hint">Kosongkan untuk tulis "Tiada".</p>${pointsHTML("hal.points",M.hal.points)}</div>`;
   $("secs").innerHTML=h;
   const lbl=["Disediakan oleh","Disemak oleh","Disahkan oleh"];
@@ -885,6 +888,7 @@ $("frmMinit").addEventListener("input",e=>{
 $("frmMinit").addEventListener("change",e=>{ if(e.target.dataset.rerender){ setPath(M,e.target.dataset.path,e.target.value); saveM(); renderMinitForm(); updateMinit(); } });
 $("frmMinit").addEventListener("click",e=>{
   const b=e.target.closest("button[data-act]"); if(!b) return;
+  if(b.dataset.act==="addsec"){ M.extra.push({title:"",text:"",tind:T(""),points:[]}); saveM(); renderMinitForm(); updateMinit(); const t=document.querySelector('[data-path="extra.'+(M.extra.length-1)+'.title"]'); if(t) t.focus(); return; }
   const arr=getPath(M,b.dataset.list); const i=+b.dataset.i;
   if(b.dataset.act==="up"&&i>0) [arr[i-1],arr[i]]=[arr[i],arr[i-1]];
   else if(b.dataset.act==="down"&&i<arr.length-1) [arr[i+1],arr[i]]=[arr[i],arr[i+1]];
@@ -899,7 +903,6 @@ function addPerson(key,inputId){
 $("addHadirBtn").addEventListener("click",()=>addPerson("hadir","addHadir"));
 $("addAbsenBtn").addEventListener("click",()=>addPerson("absen","addAbsen"));
 ["addHadir","addAbsen"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); addPerson(id==="addHadir"?"hadir":"absen",id); } }));
-$("addSec").addEventListener("click",()=>{ M.extra.push({title:"",text:"",tind:T(""),points:[]}); saveM(); renderMinitForm(); updateMinit(); });
 if($("dariMemo")) $("dariMemo").addEventListener("click",()=>{
   const nm=plain($("nama").value).trim().replace(/\s+/g," ");
   const bm=nm.match(/\bBil\.?\s*([0-9]+\s*\/\s*[0-9]{4}|\S+)/i);
